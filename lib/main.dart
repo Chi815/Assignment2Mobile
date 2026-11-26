@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'core/theme/app_theme.dart';
 import 'core/config/app_config.dart';
 import 'core/constants/app_constants.dart';
+import 'core/services/supabase_service.dart';
 import 'screens/splash_screen.dart';
 import 'screens/auth_wrapper.dart';
 import 'screens/customer_home.dart';
@@ -14,6 +15,9 @@ void main() async {
 
   // Configuration is loaded from AppConfig constants (works on all platforms incl. web).
   // No asset file loading required.
+
+  // Initialize Supabase client.
+  await SupabaseService().initialize();
 
   runApp(const DoughMateApp());
 }
