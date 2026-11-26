@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'core/theme/app_theme.dart';
+import 'core/config/app_config.dart';
 import 'core/constants/app_constants.dart';
 import 'screens/splash_screen.dart';
 import 'screens/auth_wrapper.dart';
@@ -12,8 +12,8 @@ import 'screens/register_screen.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Load environment variables from .env file.
-  await dotenv.load(fileName: '.env');
+  // Configuration is loaded from AppConfig constants (works on all platforms incl. web).
+  // No asset file loading required.
 
   runApp(const DoughMateApp());
 }
@@ -24,7 +24,7 @@ class DoughMateApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: AppConstants.appName,
+      title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       initialRoute: AppConstants.splash,
