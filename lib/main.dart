@@ -1,8 +1,11 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
 import 'core/config/app_config.dart';
-import 'core/constants/app_constants.dart';
 import 'core/services/supabase_service.dart';
+import 'core/providers/auth_provider.dart';
+import 'core/constants/app_constants.dart';
 import 'screens/splash_screen.dart';
 import 'screens/auth_wrapper.dart';
 import 'screens/customer_home.dart';
@@ -16,10 +19,28 @@ void main() async {
   // Configuration is loaded from AppConfig constants (works on all platforms incl. web).
   // No asset file loading required.
 
+  // Initialize Firebase.
+  await Firebase.initializeApp(
+    options: const FirebaseOptions(
+      apiKey: AppConfig.firebaseApiKey,
+      authDomain: AppConfig.firebaseAuthDomain,
+      projectId: AppConfig.firebaseProjectId,
+      storageBucket: AppConfig.firebaseStorageBucket,
+      messagingSenderId: AppConfig.firebaseMessagingSenderId,
+      appId: AppConfig.firebaseAppId,
+      measurementId: AppConfig.firebaseMeasurementId,
+    ),
+  );
+
   // Initialize Supabase client.
   await SupabaseService().initialize();
 
-  runApp(const DoughMateApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => AuthProvider(),
+      child: const DoughMateApp(),
+    ),
+  );
 }
 
 class DoughMateApp extends StatelessWidget {
