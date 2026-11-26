@@ -5,10 +5,16 @@ import 'core/theme/app_theme.dart';
 import 'core/config/app_config.dart';
 import 'core/services/supabase_service.dart';
 import 'core/providers/auth_provider.dart';
+import 'core/providers/cart_provider.dart';
 import 'core/constants/app_constants.dart';
 import 'screens/splash_screen.dart';
 import 'screens/auth_wrapper.dart';
 import 'screens/customer_home.dart';
+import 'screens/customer_profile.dart';
+import 'screens/product_detail.dart';
+import 'screens/cart_screen.dart';
+import 'screens/checkout_screen.dart';
+import 'screens/my_orders.dart';
 import 'screens/owner_home.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
@@ -36,8 +42,11 @@ void main() async {
   await SupabaseService().initialize();
 
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => AuthProvider(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => CartProvider()),
+      ],
       child: const DoughMateApp(),
     ),
   );
@@ -60,6 +69,21 @@ class DoughMateApp extends StatelessWidget {
         AppConstants.register: (context) => const RegisterScreen(),
         AppConstants.customerHome: (context) => const CustomerHomeScreen(),
         AppConstants.ownerHome: (context) => const OwnerHomeScreen(),
+        AppConstants.customerProfile: (context) => const CustomerProfileScreen(),
+        AppConstants.productDetail: (context) => const ProductDetailScreen(),
+        AppConstants.cart: (context) => const CartScreen(),
+        AppConstants.checkout: (context) => const CheckoutScreen(),
+        AppConstants.myOrders: (context) => const MyOrdersScreen(),
+      },
+      onGenerateRoute: (settings) {
+        // Handle product detail with arguments
+        if (settings.name == AppConstants.productDetail) {
+          return MaterialPageRoute(
+            builder: (context) => const ProductDetailScreen(),
+            settings: settings,
+          );
+        }
+        return null;
       },
     );
   }

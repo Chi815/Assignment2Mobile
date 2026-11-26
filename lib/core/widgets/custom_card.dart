@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 class DoughMateCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
+  final EdgeInsetsGeometry? margin;
   final double? elevation;
   final VoidCallback? onTap;
   final bool bordered;
@@ -13,6 +14,7 @@ class DoughMateCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding,
+    this.margin,
     this.elevation,
     this.onTap,
     this.bordered = false,
@@ -28,6 +30,13 @@ class DoughMateCard extends StatelessWidget {
       ),
     );
 
+    final withMargin = margin != null
+        ? MarginContainer(
+            margin: margin!,
+            child: widget,
+          )
+        : widget;
+
     if (bordered) {
       return Container(
         decoration: BoxDecoration(
@@ -36,12 +45,32 @@ class DoughMateCard extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(16),
-          child: widget,
+          child: withMargin,
         ),
       );
     }
 
-    return widget;
+    return withMargin;
+  }
+}
+
+/// Container that applies margin to its child.
+class MarginContainer extends StatelessWidget {
+  final EdgeInsetsGeometry margin;
+  final Widget child;
+
+  const MarginContainer({
+    super.key,
+    required this.margin,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: margin,
+      child: child,
+    );
   }
 }
 
