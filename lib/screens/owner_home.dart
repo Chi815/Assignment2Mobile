@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/custom_button.dart';
 import '../core/widgets/custom_card.dart';
+import '../core/constants/app_constants.dart';
 
 /// Bakery Owner shell – the main owner interface with bottom navigation.
 class OwnerHomeScreen extends StatefulWidget {
@@ -206,7 +207,13 @@ class _ProfilePage extends StatelessWidget {
             const Divider(),
             DoughMateSecondaryButton(
               text: 'Log out',
-              onPressed: null, // TODO Phase 3: sign out.
+              onPressed: () {
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  AppConstants.login,
+                  (route) => false,
+                );
+              },
             ),
           ],
         ),

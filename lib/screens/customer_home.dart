@@ -234,7 +234,13 @@ class _ProfilePage extends StatelessWidget {
             const Divider(),
             DoughMateSecondaryButton(
               text: 'Log out',
-              onPressed: null, // TODO Phase 3: sign out.
+              onPressed: () {
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  AppConstants.login,
+                  (route) => false,
+                );
+              },
             ),
           ],
         ),
