@@ -127,6 +127,27 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: () =>
                         Navigator.pushNamed(context, AppConstants.register),
                   ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Or browse without signing in:',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  DoughMateTextButton(
+                    text: 'Continue as Customer',
+                    onPressed: () =>
+                        Navigator.pushNamed(context, AppConstants.customerHome),
+                  ),
+                  const SizedBox(height: 8),
+                  DoughMateTextButton(
+                    text: 'Continue as Bakery Owner',
+                    onPressed: () =>
+                        Navigator.pushNamed(context, AppConstants.ownerHome),
+                  ),
                 ],
               ),
             ),
