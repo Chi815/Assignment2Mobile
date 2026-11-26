@@ -608,7 +608,7 @@ class _CustomerHeaderDelegate extends SliverPersistentHeaderDelegate {
   ) {
     return Container(
       color: AppColors.surfaceBg,
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      height: 60,
       child: CustomerHeader(
         title: title,
         onSearchPressed: onSearchPressed,
