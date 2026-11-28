@@ -33,11 +33,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   bool _isLoading = true;
   String? _error;
+  bool _mounted = false;
 
   @override
   void initState() {
     super.initState();
+    _mounted = true;
     _loadData();
+  }
+
+  @override
+  void dispose() {
+    _mounted = false;
+    super.dispose();
   }
 
   Future<void> _loadData() async {
@@ -49,7 +57,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         final deals = await _productService.getEndOfDayDeals();
         final discounts = await _productService.getActiveDiscounts();
 
-        if (mounted) {
+        if (_mounted) {
           setState(() {
             _categories = categories;
             _allProducts = products;
@@ -70,8 +78,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           _loadDiscounts(),
         ]),
         Future.delayed(const Duration(seconds: 5), () {
-          // Timeout - proceed with whatever data we have
-          if (mounted) {
+          if (_mounted) {
             setState(() {
               _isLoading = false;
               if (_error == null) {
@@ -82,14 +89,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         }),
       ]);
 
-      // Always stop loading after the above completes
-      if (mounted) {
+      if (_mounted) {
         setState(() {
           _isLoading = false;
         });
       }
     } catch (e) {
-      if (mounted) {
+      if (_mounted) {
         setState(() {
           _error = 'Failed to load data. Please try again.';
           _isLoading = false;
@@ -100,7 +106,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Future<void> _loadCategories() async {
     final categories = await _productService.getCategories();
-    if (mounted) {
+    if (_mounted) {
       setState(() {
         _categories = categories;
       });
@@ -113,7 +119,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       searchQuery: _searchQuery,
       maxBudget: _maxBudget,
     );
-    if (mounted) {
+    if (_mounted) {
       setState(() {
         _allProducts = products;
       });
@@ -122,7 +128,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Future<void> _loadDeals() async {
     final deals = await _productService.getEndOfDayDeals();
-    if (mounted) {
+    if (_mounted) {
       setState(() {
         _deals = deals;
       });
@@ -131,7 +137,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Future<void> _loadDiscounts() async {
     final discounts = await _productService.getActiveDiscounts();
-    if (mounted) {
+    if (_mounted) {
       setState(() {
         _activeDiscounts = discounts;
       });
