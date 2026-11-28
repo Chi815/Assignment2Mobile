@@ -42,15 +42,38 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Future<void> _loadData() async {
     try {
-      await Future.wait([
-        _loadCategories(),
-        _loadProducts(),
-        _loadDeals(),
-        _loadDiscounts(),
+      // Load all data concurrently with a 5-second timeout
+      await Future.any([
+        Future.wait([
+          _loadCategories(),
+          _loadProducts(),
+          _loadDeals(),
+          _loadDiscounts(),
+        ]),
+        Future.delayed(const Duration(seconds: 5), () {
+          // Timeout - proceed with whatever data we have
+          if (mounted) {
+            setState(() {
+              _isLoading = false;
+              if (_error == null) {
+                _error = 'Data loading took too long. Using cached data.';
+              }
+            });
+          }
+        }),
       ]);
     } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = 'Failed to load data. Please try again.';
+          _isLoading = false;
+        });
+      }
+    }
+
+    // Always stop loading after the above completes
+    if (mounted) {
       setState(() {
-        _error = 'Failed to load data. Please try again.';
         _isLoading = false;
       });
     }
@@ -58,9 +81,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Future<void> _loadCategories() async {
     final categories = await _productService.getCategories();
-    setState(() {
-      _categories = categories;
-    });
+    if (mounted) {
+      setState(() {
+        _categories = categories;
+      });
+    }
   }
 
   Future<void> _loadProducts() async {
@@ -69,40 +94,43 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       searchQuery: _searchQuery,
       maxBudget: _maxBudget,
     );
-    setState(() {
-      _allProducts = products;
-    });
+    if (mounted) {
+      setState(() {
+        _allProducts = products;
+      });
+    }
   }
 
   Future<void> _loadDeals() async {
     final deals = await _productService.getEndOfDayDeals();
-    setState(() {
-      _deals = deals;
-    });
+    if (mounted) {
+      setState(() {
+        _deals = deals;
+      });
+    }
   }
 
   Future<void> _loadDiscounts() async {
     final discounts = await _productService.getActiveDiscounts();
-    setState(() {
-      _activeDiscounts = discounts;
-    });
+    if (mounted) {
+      setState(() {
+        _activeDiscounts = discounts;
+      });
+    }
   }
 
   /// Get products filtered by category, search, and budget.
   List<Product> get _filteredProducts {
     return _allProducts.where((product) {
-      // Availability filter (already done in query, but double-check)
       if (!product.isActive || !product.isAvailable) return false;
       if (product.stockQuantity <= 0) return false;
 
-      // Search filter (case-insensitive name match)
       if (_searchQuery != null &&
           _searchQuery!.isNotEmpty &&
           !product.name.toLowerCase().contains(_searchQuery!.toLowerCase())) {
         return false;
       }
 
-      // Budget filter (using effective price)
       if (_maxBudget != null) {
         final effectivePrice = _productService.getEffectivePrice(
           product,
@@ -128,7 +156,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   Future<void> _refreshData() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     await _loadData();
   }
 
@@ -576,7 +607,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 onSelected: (selected) async {
                   setState(() {
                     _selectedCategoryId = '';
-
                   });
                   await _loadProducts();
                 },
@@ -651,25 +681,25 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 break;
             }
           },
-          items: [
+          items: const [
             BottomNavigationBarItem(
-              icon: const Icon(Icons.home_outlined),
-              activeIcon: const Icon(Icons.home),
+              icon: Icon(Icons.home_outlined),
+              activeIcon: Icon(Icons.home),
               label: 'Home',
             ),
             BottomNavigationBarItem(
-              icon: const Icon(Icons.shopping_basket_outlined),
-              activeIcon: const Icon(Icons.shopping_basket),
+              icon: Icon(Icons.shopping_basket_outlined),
+              activeIcon: Icon(Icons.shopping_basket),
               label: 'Cart',
             ),
             BottomNavigationBarItem(
-              icon: const Icon(Icons.receipt_long_outlined),
-              activeIcon: const Icon(Icons.receipt_long),
+              icon: Icon(Icons.receipt_long_outlined),
+              activeIcon: Icon(Icons.receipt_long),
               label: 'Orders',
             ),
             BottomNavigationBarItem(
-              icon: const Icon(Icons.person_outline),
-              activeIcon: const Icon(Icons.person),
+              icon: Icon(Icons.person_outline),
+              activeIcon: Icon(Icons.person),
               label: 'Profile',
             ),
           ],
