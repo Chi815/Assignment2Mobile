@@ -140,13 +140,21 @@ class _LoginScreenState extends State<LoginScreen> {
                   DoughMateTextButton(
                     text: 'Continue as Customer',
                     onPressed: () =>
-                        Navigator.pushNamed(context, AppConstants.customerHome),
+                        Navigator.pushNamedAndRemoveUntil(
+                          context,
+                          AppConstants.customerHome,
+                          (route) => false,
+                        ),
                   ),
                   const SizedBox(height: 8),
                   DoughMateTextButton(
                     text: 'Continue as Bakery Owner',
                     onPressed: () =>
-                        Navigator.pushNamed(context, AppConstants.ownerHome),
+                        Navigator.pushNamedAndRemoveUntil(
+                          context,
+                          AppConstants.ownerHome,
+                          (route) => false,
+                        ),
                   ),
                 ],
               ),

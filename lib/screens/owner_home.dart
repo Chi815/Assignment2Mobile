@@ -25,7 +25,7 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Show back arrow only on Orders and Stock pages (navigates to Dashboard)
+    // Show back arrow only on Orders (index 1) and Stock (index 2) pages
     final showBackArrow = _selectedIndex == 1 || _selectedIndex == 2;
 
     return Scaffold(
@@ -35,14 +35,15 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen> {
         elevation: 0,
         foregroundColor: AppColors.textPrimary,
         centerTitle: true,
-        actions: showBackArrow
-            ? [
-                IconButton(
-                  icon: const Icon(Icons.arrow_back),
-                  onPressed: _navigateToDashboard,
-                ),
-              ]
+        // Back arrow on the LEFT (leading) for Orders and Stock only
+        leading: showBackArrow
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: _navigateToDashboard,
+              )
             : null,
+        // No actions (no duplicate arrow on right side)
+        actions: null,
       ),
       body: IndexedStack(
         index: _selectedIndex,
