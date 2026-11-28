@@ -12,6 +12,7 @@ class CustomerHeader extends StatelessWidget {
   final VoidCallback? onCartPressed;
   final VoidCallback? onProfilePressed;
   final bool showCartBadge;
+  final bool showBackArrow;
 
   const CustomerHeader({
     super.key,
@@ -21,6 +22,7 @@ class CustomerHeader extends StatelessWidget {
     this.onCartPressed,
     this.onProfilePressed,
     this.showCartBadge = true,
+    this.showBackArrow = false,
   });
 
   @override
@@ -114,6 +116,19 @@ class CustomerHeader extends StatelessWidget {
           tooltip: 'Profile',
           onPressed: onProfilePressed,
         ),
+        // Back arrow
+        if (showBackArrow)
+          IconButton(
+            icon: const Icon(
+              Icons.arrow_back,
+              color: AppColors.crustBrown,
+            ),
+            tooltip: 'Back',
+            onPressed: () {
+              // Find the Navigatior state and pop
+              Navigator.of(context).pop();
+            },
+          ),
       ],
     );
   }

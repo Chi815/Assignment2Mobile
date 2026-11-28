@@ -710,6 +710,7 @@ class _CustomerHeaderDelegate extends SliverPersistentHeaderDelegate {
         onBudgetPressed: onBudgetPressed,
         onCartPressed: onCartPressed,
         onProfilePressed: onProfilePressed,
+        showBackArrow: true,
       ),
     );
   }
