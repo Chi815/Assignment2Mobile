@@ -15,15 +15,19 @@ class OwnerHomeScreen extends StatefulWidget {
 class _OwnerHomeScreenState extends State<OwnerHomeScreen> {
   int _selectedIndex = 0;
 
-  final List<Widget> _pages = const [
-    _DashboardPage(),
-    _OrdersPage(),
-    _StockPage(),
-    _ProfilePage(),
-  ];
+  void _navigateToDashboard() {
+    setState(() => _selectedIndex = 0);
+  }
+
+  void _navigateToOrders() {
+    setState(() => _selectedIndex = 1);
+  }
 
   @override
   Widget build(BuildContext context) {
+    // Show back arrow only on Orders and Stock pages (navigates to Dashboard)
+    final showBackArrow = _selectedIndex == 1 || _selectedIndex == 2;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('DoughMate Owner'),
@@ -31,14 +35,24 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen> {
         elevation: 0,
         foregroundColor: AppColors.textPrimary,
         centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => Navigator.pop(context),
-          ),
+        actions: showBackArrow
+            ? [
+                IconButton(
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: _navigateToDashboard,
+                ),
+              ]
+            : null,
+      ),
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: [
+          _DashboardPage(onViewOrders: _navigateToOrders),
+          _OrdersPage(),
+          _StockPage(),
+          _ProfilePage(onViewOrders: _navigateToOrders),
         ],
       ),
-      body: _pages[_selectedIndex],
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: (index) => setState(() => _selectedIndex = index),
@@ -71,7 +85,9 @@ class _OwnerHomeScreenState extends State<OwnerHomeScreen> {
 
 // Placeholder pages – to be expanded in Phases 8–10.
 class _DashboardPage extends StatelessWidget {
-  const _DashboardPage();
+  final VoidCallback onViewOrders;
+
+  const _DashboardPage({required this.onViewOrders});
 
   @override
   Widget build(BuildContext context) {
@@ -111,7 +127,7 @@ class _DashboardPage extends StatelessWidget {
             const SizedBox(height: 32),
             DoughMateSecondaryButton(
               text: 'View Orders',
-              onPressed: null,
+              onPressed: onViewOrders,
             ),
           ],
         ),
@@ -193,7 +209,9 @@ class _StockPage extends StatelessWidget {
 }
 
 class _ProfilePage extends StatelessWidget {
-  const _ProfilePage();
+  final VoidCallback onViewOrders;
+
+  const _ProfilePage({required this.onViewOrders});
 
   @override
   Widget build(BuildContext context) {
@@ -218,6 +236,10 @@ class _ProfilePage extends StatelessWidget {
               subtitle: Text('Bakery name, display name, profile picture'),
             ),
             const Divider(),
+            DoughMateSecondaryButton(
+              text: 'View Orders',
+              onPressed: onViewOrders,
+            ),
             DoughMateSecondaryButton(
               text: 'Log out',
               onPressed: () {

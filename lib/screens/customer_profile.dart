@@ -22,12 +22,6 @@ class CustomerProfileScreen extends StatelessWidget {
             foregroundColor: AppColors.textPrimary,
             centerTitle: true,
             floating: true,
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () => Navigator.pop(context),
-              ),
-            ],
           ),
           SliverToBoxAdapter(
             child: Padding(
