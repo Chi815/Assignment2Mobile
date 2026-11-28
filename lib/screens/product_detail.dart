@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/widgets/custom_button.dart';
 import '../../core/models/products.dart';
+import '../../core/services/product_service.dart';
 import 'package:provider/provider.dart';
 import '../../core/providers/cart_provider.dart';
 
@@ -15,11 +17,32 @@ class ProductDetailScreen extends StatefulWidget {
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   int _quantity = 1;
+  List<Product> _similarProducts = [];
+  bool _isLoadingSimilar = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final product = ModalRoute.of(context)!.settings.arguments as Product;
+    _loadSimilarProducts(product);
+  }
+
+  Future<void> _loadSimilarProducts(Product product) async {
+    final service = ProductService();
+    final similar = await service.getSimilarProducts(
+      productId: product.id,
+      categoryId: product.categoryId,
+      limit: 4,
+    );
+    setState(() {
+      _similarProducts = similar;
+      _isLoadingSimilar = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final product = ModalRoute.of(context)!.settings.arguments as Product;
-    final hasDiscount = product.basePrice > 0; // placeholder for demo
 
     return Scaffold(
       backgroundColor: AppColors.surfaceBg,
@@ -28,7 +51,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           // Product image
           SliverToBoxAdapter(
             child: Container(
-              height: 280,
+              height: 240,
               width: double.infinity,
               color: AppColors.doughWarm,
               child: product.imageUrl != null
@@ -39,7 +62,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   : const Center(
                       child: Icon(
                         Icons.cake_outlined,
-                        size: 80,
+                        size: 72,
                         color: AppColors.crustBrown,
                       ),
                     ),
@@ -89,17 +112,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   Text(
                     product.name,
                     style: const TextStyle(
-                      fontSize: 28,
+                      fontSize: 26,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  if (product.description != null) ...[
+                  if (product.description != null &&
+                      product.description!.isNotEmpty) ...[
                     Text(
                       product.description!,
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: 15,
                         color: AppColors.textSecondary,
                         height: 1.5,
                       ),
@@ -117,26 +141,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           color: AppColors.textPrimary,
                         ),
                       ),
-                      if (hasDiscount) ...[
-                        const SizedBox(width: 12),
-                        Text(
-                          'Rs. ${(product.basePrice * 0.7).toStringAsFixed(0)}',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            color: AppColors.berryAccent,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Rs. ${product.basePrice.toStringAsFixed(0)}',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: AppColors.textSecondary,
-                            decoration: TextDecoration.lineThrough,
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                   const SizedBox(height: 20),
@@ -190,8 +194,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       ),
                       const SizedBox(width: 12),
                       Container(
-                        width: 60,
-                        height: 48,
+                        width: 56,
+                        height: 44,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: Colors.white,
@@ -203,7 +207,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         child: Text(
                           _quantity.toString(),
                           style: const TextStyle(
-                            fontSize: 18,
+                            fontSize: 16,
                             fontWeight: FontWeight.w600,
                             color: AppColors.textPrimary,
                           ),
@@ -226,20 +230,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     height: 56,
                     width: double.infinity,
                     child: DoughMatePrimaryButton(
-                      text: 'Add to Cart',
+                      text: product.isAvailable ? 'Add to Cart' : 'Out of Stock',
                       onPressed: product.isAvailable
                           ? () {
                               context.read<CartProvider>().addItem(
                                 productId: product.id,
                                 name: product.name,
-                                categoryName: 'Category',
+                                categoryName: product.categoryId ?? 'Category',
                                 unitPrice: product.basePrice,
                                 imageUrl: product.imageUrl,
                               );
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    '${product.name} added to cart',
+                                    '${product.name} ($_quantity) added to cart',
                                   ),
                                   backgroundColor: AppColors.leafGreen,
                                 ),
@@ -249,9 +253,139 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       isLoading: false,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 24),
                 ],
               ),
+            ),
+          ),
+          // Similar Products section
+          if (!_isLoadingSimilar && _similarProducts.isNotEmpty)
+            SliverToBoxAdapter(
+              child: _buildSectionHeader(
+                'Similar Products',
+                onSeeAll: () {},
+              ),
+            ),
+          if (!_isLoadingSimilar && _similarProducts.isNotEmpty)
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 210,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _similarProducts.length,
+                  itemBuilder: (context, index) {
+                    final similar = _similarProducts[index];
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 12,
+                      ),
+                      child: SizedBox(
+                        width: 150,
+                        child: _buildSimilarProductCard(similar),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          if (_isLoadingSimilar)
+            const SliverToBoxAdapter(
+              child: SizedBox(
+                height: 210,
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title, {required VoidCallback onSeeAll}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          TextButton(
+            onPressed: onSeeAll,
+            child: const Text('See all'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSimilarProductCard(Product product) {
+    return InkWell(
+      onTap: () {
+        Navigator.pushNamed(
+          context,
+          AppConstants.productDetail,
+          arguments: product,
+        );
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(12),
+            ),
+            child: SizedBox(
+              height: 100,
+              width: double.infinity,
+              child: product.imageUrl != null
+                  ? Image.network(
+                      product.imageUrl!,
+                      fit: BoxFit.cover,
+                    )
+                  : Container(
+                      color: AppColors.doughWarm,
+                      child: const Icon(
+                        Icons.cake_outlined,
+                        size: 36,
+                        color: AppColors.crustBrown,
+                      ),
+                    ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  product.name,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Rs. ${product.basePrice.toStringAsFixed(0)}',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.crustBrown,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

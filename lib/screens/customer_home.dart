@@ -1,117 +1,17 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/constants/app_constants.dart' hide AppCategories;
-import '../../core/constants/app_categories.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/widgets/customer_header.dart';
 import '../../core/widgets/product_card.dart';
+import '../../core/widgets/custom_button.dart';
 import '../../core/models/products.dart';
 import '../../core/models/discounts.dart';
+import '../../core/models/categories.dart';
+import '../../core/services/product_service.dart';
 import 'package:provider/provider.dart';
 import '../../core/providers/cart_provider.dart';
 
-/// Mock products for demo (will be replaced with Supabase data in later phases).
-final List<Product> _mockProducts = [
-  Product(
-    id: 'prod-001',
-    categoryId: 'cat-001',
-    name: 'Chocolate Cake',
-    description: 'Rich chocolate cake with buttercream frosting',
-    basePrice: 850,
-    stockQuantity: 12,
-    isAvailable: true,
-    isActive: true,
-    isFeaturedCakeToday: true,
-    expiryDate: null,
-    lowStockThreshold: 5,
-    imageUrl: null,
-    createdAt: DateTime(2026, 11, 20),
-    updatedAt: DateTime(2026, 11, 20),
-  ),
-  Product(
-    id: 'prod-002',
-    categoryId: 'cat-002',
-    name: 'Croissant',
-    description: 'Buttery flaky croissant',
-    basePrice: 120,
-    stockQuantity: 25,
-    isAvailable: true,
-    isActive: true,
-    isFeaturedCakeToday: false,
-    expiryDate: null,
-    lowStockThreshold: 10,
-    imageUrl: null,
-    createdAt: DateTime(2026, 11, 20),
-    updatedAt: DateTime(2026, 11, 20),
-  ),
-  Product(
-    id: 'prod-003',
-    categoryId: 'cat-001',
-    name: 'Red Velvet Cake',
-    description: 'Classic red velvet with cream cheese frosting',
-    basePrice: 950,
-    stockQuantity: 8,
-    isAvailable: true,
-    isActive: true,
-    isFeaturedCakeToday: true,
-    expiryDate: null,
-    lowStockThreshold: 5,
-    imageUrl: null,
-    createdAt: DateTime(2026, 11, 20),
-    updatedAt: DateTime(2026, 11, 20),
-  ),
-  Product(
-    id: 'prod-004',
-    categoryId: 'cat-003',
-    name: 'Sourdough Bread',
-    description: 'Artisan sourdough loaf',
-    basePrice: 200,
-    stockQuantity: 3,
-    isAvailable: true,
-    isActive: true,
-    isFeaturedCakeToday: false,
-    expiryDate: null,
-    lowStockThreshold: 5,
-    imageUrl: null,
-    createdAt: DateTime(2026, 11, 20),
-    updatedAt: DateTime(2026, 11, 20),
-  ),
-  Product(
-    id: 'prod-005',
-    categoryId: 'cat-004',
-    name: 'Chocolate Chip Cookies',
-    description: 'Freshly baked chocolate chip cookies (pack of 6)',
-    basePrice: 180,
-    stockQuantity: 0,
-    isAvailable: false,
-    isActive: true,
-    isFeaturedCakeToday: false,
-    expiryDate: null,
-    lowStockThreshold: 10,
-    imageUrl: null,
-    createdAt: DateTime(2026, 11, 20),
-    updatedAt: DateTime(2026, 11, 20),
-  ),
-];
-
-/// Mock discounts for demo.
-final List<Discount> _mockDiscounts = [
-  Discount(
-    id: 'disc-001',
-    productId: 'prod-002',
-    discountType: 'percentage',
-    discountValue: 30,
-    computedFinalPrice: 84,
-    dealQuantity: 20,
-    isEndOfDayDeal: true,
-    startsAt: DateTime(2026, 11, 20, 18, 0),
-    endsAt: DateTime(2026, 11, 20, 21, 0),
-    isActive: true,
-    createdAt: DateTime(2026, 11, 20),
-    updatedAt: DateTime(2026, 11, 20),
-  ),
-];
-
-/// Customer home screen – main browsing interface.
+/// Customer home screen – main browsing interface with Supabase data.
 class CustomerHomeScreen extends StatefulWidget {
   const CustomerHomeScreen({super.key});
 
@@ -120,26 +20,82 @@ class CustomerHomeScreen extends StatefulWidget {
 }
 
 class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
-  String _selectedCategory = 'All';
+  final ProductService _productService = ProductService();
+
+  List<Product> _allProducts = [];
+  List<Category> _categories = [];
+  List<Map<String, dynamic>> _deals = [];
+  List<Discount> _activeDiscounts = [];
+
+  String _selectedCategoryId = '';
   String? _searchQuery;
   double? _maxBudget;
 
+  bool _isLoading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    try {
+      await Future.wait([
+        _loadCategories(),
+        _loadProducts(),
+        _loadDeals(),
+        _loadDiscounts(),
+      ]);
+    } catch (e) {
+      setState(() {
+        _error = 'Failed to load data. Please try again.';
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _loadCategories() async {
+    final categories = await _productService.getCategories();
+    setState(() {
+      _categories = categories;
+    });
+  }
+
+  Future<void> _loadProducts() async {
+    final products = await _productService.getProducts(
+      categoryId: _selectedCategoryId.isEmpty ? null : _selectedCategoryId,
+      searchQuery: _searchQuery,
+      maxBudget: _maxBudget,
+    );
+    setState(() {
+      _allProducts = products;
+    });
+  }
+
+  Future<void> _loadDeals() async {
+    final deals = await _productService.getEndOfDayDeals();
+    setState(() {
+      _deals = deals;
+    });
+  }
+
+  Future<void> _loadDiscounts() async {
+    final discounts = await _productService.getActiveDiscounts();
+    setState(() {
+      _activeDiscounts = discounts;
+    });
+  }
+
   /// Get products filtered by category, search, and budget.
   List<Product> get _filteredProducts {
-    return _mockProducts.where((product) {
-      // Category filter
-      if (_selectedCategory != 'All' &&
-          product.name.toLowerCase().contains(_selectedCategory.toLowerCase()) ==
-              false) {
-        // Simple category matching by name for demo
-        // In production, this would filter by category_id
-      }
-
-      // Availability filter
+    return _allProducts.where((product) {
+      // Availability filter (already done in query, but double-check)
       if (!product.isActive || !product.isAvailable) return false;
       if (product.stockQuantity <= 0) return false;
 
-      // Search filter
+      // Search filter (case-insensitive name match)
       if (_searchQuery != null &&
           _searchQuery!.isNotEmpty &&
           !product.name.toLowerCase().contains(_searchQuery!.toLowerCase())) {
@@ -148,7 +104,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
       // Budget filter (using effective price)
       if (_maxBudget != null) {
-        if (product.basePrice > _maxBudget!) return false;
+        final effectivePrice = _productService.getEffectivePrice(
+          product,
+          _activeDiscounts,
+        );
+        if (effectivePrice > _maxBudget!) return false;
       }
 
       return true;
@@ -156,20 +116,284 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   List<Product> get _featuredCakes =>
-      _mockProducts.where((p) => p.isFeaturedCakeToday && p.isAvailable).toList();
+      _allProducts.where((p) => p.isFeaturedCakeToday && p.isAvailable).toList();
 
-  List<Product> get _endOfDayDeals {
-    final dealProductIds = _mockDiscounts
-        .where((d) => d.isEndOfDayDeal && d.isCurrentlyActive)
-        .map((d) => d.productId)
-        .toSet();
-    return _mockProducts
-        .where((p) => dealProductIds.contains(p.id) && p.isAvailable)
-        .toList();
+  List<Map<String, dynamic>> get _activeDeals {
+    return _deals.where((deal) {
+      final product = (deal['products'] as Map<String, dynamic>);
+      return product['is_active'] == true &&
+          product['is_available'] == true &&
+          (product['stock_quantity'] as int) > 0;
+    }).toList();
+  }
+
+  Future<void> _refreshData() async {
+    setState(() => _isLoading = true);
+    await _loadData();
+  }
+
+  void _showSearchDialog() {
+    final controller = TextEditingController(text: _searchQuery);
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Search Products'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'Search cakes, pastries, breads...',
+          ),
+          onSubmitted: (value) async {
+            setState(() {
+              _searchQuery = value.trim();
+            });
+            await _loadProducts();
+            Navigator.pop(context);
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              setState(() {
+                _searchQuery = controller.text.trim();
+              });
+              await _loadProducts();
+              Navigator.pop(context);
+            },
+            child: const Text('Search'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showBudgetDialog() {
+    final controller = TextEditingController(
+      text: _maxBudget?.toStringAsFixed(0) ?? '',
+    );
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Maximum Budget (Rs.)'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            hintText: 'Enter max budget',
+            prefixText: 'Rs. ',
+          ),
+          onSubmitted: (value) async {
+            final budget = double.tryParse(value);
+            if (budget != null && budget >= 0) {
+              setState(() {
+                _maxBudget = budget;
+              });
+              await _loadProducts();
+            }
+            Navigator.pop(context);
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              setState(() {
+                _maxBudget = null;
+              });
+              await _loadProducts();
+              Navigator.pop(context);
+            },
+            child: const Text('Clear'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final budget = double.tryParse(controller.text);
+              if (budget != null && budget >= 0) {
+                setState(() {
+                  _maxBudget = budget;
+                });
+                await _loadProducts();
+              }
+              Navigator.pop(context);
+            },
+            child: const Text('Apply'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLoadingState() {
+    return const Center(
+      child: CircularProgressIndicator(),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(
+            Icons.error_outline,
+            size: 64,
+            color: AppColors.error,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            _error ?? 'Something went wrong',
+            style: const TextStyle(
+              fontSize: 16,
+              color: AppColors.textPrimary,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          DoughMateSecondaryButton(
+            text: 'Retry',
+            onPressed: _refreshData,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(String message) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(
+            Icons.search_off,
+            size: 64,
+            color: AppColors.textSecondary,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            message,
+            style: const TextStyle(
+              fontSize: 16,
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Try adjusting your search or filters.',
+            style: TextStyle(
+              fontSize: 14,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 24),
+          if (_searchQuery != null || _maxBudget != null)
+            DoughMateSecondaryButton(
+              text: 'Clear Filters',
+              onPressed: () async {
+                setState(() {
+                  _searchQuery = null;
+                  _maxBudget = null;
+                  _selectedCategoryId = '';
+                });
+                await _loadProducts();
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title, {required VoidCallback onSeeAll}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          TextButton(
+            onPressed: onSeeAll,
+            child: const Text('See all'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProductGrid(List<Product> products) {
+    if (products.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return SliverGrid(
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        childAspectRatio: 0.72,
+        crossAxisSpacing: 12,
+        mainAxisSpacing: 12,
+      ),
+      delegate: SliverChildBuilderDelegate(
+        (context, index) {
+          final product = products[index];
+          final discount = _activeDiscounts.firstWhere(
+            (d) => d.productId == product.id,
+            orElse: () => Discount(
+              id: '',
+              productId: '',
+              discountType: 'percentage',
+              discountValue: 0,
+              computedFinalPrice: 0,
+              isEndOfDayDeal: false,
+              startsAt: DateTime.now(),
+              endsAt: DateTime.now(),
+              isActive: false,
+              createdAt: DateTime.now(),
+              updatedAt: DateTime.now(),
+            ),
+          );
+          return ProductCard(
+            product: product,
+            activeDiscount: discount,
+            onTap: () {
+              Navigator.pushNamed(
+                context,
+                AppConstants.productDetail,
+                arguments: product,
+              );
+            },
+          );
+        },
+        childCount: products.length,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return _buildLoadingState();
+    }
+
+    if (_error != null) {
+      return _buildErrorState();
+    }
+
+    final hasNoResults = _filteredProducts.isEmpty &&
+        _featuredCakes.isEmpty &&
+        _activeDeals.isEmpty;
+
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -181,7 +405,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               onSearchPressed: _showSearchDialog,
               onBudgetPressed: _showBudgetDialog,
               onCartPressed: () {
-                // Navigate to cart - handled by bottom nav
+                Navigator.pushNamed(context, AppConstants.cart);
               },
               onProfilePressed: () {
                 Navigator.pushNamed(context, AppConstants.customerProfile);
@@ -201,7 +425,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           ),
           SliverToBoxAdapter(
             child: SizedBox(
-              height: 220,
+              height: 200,
               child: _featuredCakes.isEmpty
                   ? const Center(
                       child: Text(
@@ -214,22 +438,21 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       itemCount: _featuredCakes.length,
                       itemBuilder: (context, index) {
                         final product = _featuredCakes[index];
-                        final discount = _mockDiscounts.firstWhere(
+                        final discount = _activeDiscounts.firstWhere(
                           (d) => d.productId == product.id,
-                          orElse: () =>
-                              Discount(
-                                id: '',
-                                productId: '',
-                                discountType: 'percentage',
-                                discountValue: 0,
-                                computedFinalPrice: 0,
-                                isEndOfDayDeal: false,
-                                startsAt: DateTime.now(),
-                                endsAt: DateTime.now(),
-                                isActive: false,
-                                createdAt: DateTime.now(),
-                                updatedAt: DateTime.now(),
-                              ),
+                          orElse: () => Discount(
+                            id: '',
+                            productId: '',
+                            discountType: 'percentage',
+                            discountValue: 0,
+                            computedFinalPrice: 0,
+                            isEndOfDayDeal: false,
+                            startsAt: DateTime.now(),
+                            endsAt: DateTime.now(),
+                            isActive: false,
+                            createdAt: DateTime.now(),
+                            updatedAt: DateTime.now(),
+                          ),
                         );
                         return Padding(
                           padding: const EdgeInsets.symmetric(
@@ -237,7 +460,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             vertical: 12,
                           ),
                           child: SizedBox(
-                            width: 160,
+                            width: 150,
                             child: ProductCard(
                               product: product,
                               activeDiscount: discount,
@@ -264,8 +487,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           ),
           SliverToBoxAdapter(
             child: SizedBox(
-              height: 220,
-              child: _endOfDayDeals.isEmpty
+              height: 200,
+              child: _activeDeals.isEmpty
                   ? const Center(
                       child: Text(
                         'No active deals.',
@@ -274,19 +497,27 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     )
                   : ListView.builder(
                       scrollDirection: Axis.horizontal,
-                      itemCount: _endOfDayDeals.length,
+                      itemCount: _activeDeals.length,
                       itemBuilder: (context, index) {
-                        final product = _endOfDayDeals[index];
-                        final discount = _mockDiscounts.firstWhere(
-                          (d) => d.productId == product.id,
-                        );
+                        final deal = _activeDeals[index];
+                        final productData = deal['products'] as Map<String, dynamic>;
+                        final product = Product.fromJson({
+                          ...productData,
+                          'category_id': productData['category_id'],
+                        });
+                        final discount = Discount.fromJson({
+                          ...deal,
+                          'product_id': productData['id'],
+                          'starts_at': deal['starts_at'],
+                          'ends_at': deal['ends_at'],
+                        });
                         return Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 12,
                           ),
                           child: SizedBox(
-                            width: 160,
+                            width: 150,
                             child: ProductCard(
                               product: product,
                               activeDiscount: discount,
@@ -305,73 +536,16 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             ),
           ),
           // Product grid (filtered results)
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-            sliver: SliverToBoxAdapter(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'All Products',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  if (_filteredProducts.isEmpty)
-                    const Text(
-                      'No items match your filters.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                ],
+          if (hasNoResults)
+            SliverFillRemaining(
+              child: _buildEmptyState(
+                _searchQuery != null || _maxBudget != null
+                    ? 'No items match your filters.'
+                    : 'No products available.',
               ),
-            ),
-          ),
-          SliverGrid(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              childAspectRatio: 0.75,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-            ),
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                final product = _filteredProducts[index];
-                final discount = _mockDiscounts.firstWhere(
-                  (d) => d.productId == product.id,
-                  orElse: () => Discount(
-                    id: '',
-                    productId: '',
-                    discountType: 'percentage',
-                    discountValue: 0,
-                    computedFinalPrice: 0,
-                    isEndOfDayDeal: false,
-                    startsAt: DateTime.now(),
-                    endsAt: DateTime.now(),
-                    isActive: false,
-                    createdAt: DateTime.now(),
-                    updatedAt: DateTime.now(),
-                  ),
-                );
-                return ProductCard(
-                  product: product,
-                  activeDiscount: discount,
-                  onTap: () {
-                    Navigator.pushNamed(
-                      context,
-                      AppConstants.productDetail,
-                      arguments: product,
-                    );
-                  },
-                );
-              },
-              childCount: _filteredProducts.length,
-            ),
-          ),
+            )
+          else
+            _buildProductGrid(_filteredProducts),
         ],
       ),
       bottomNavigationBar: _buildBottomNav(),
@@ -380,30 +554,65 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Widget _buildCategoriesSection() {
     return Container(
-      height: 60,
-      margin: const EdgeInsets.symmetric(vertical: 12),
+      height: 50,
+      margin: const EdgeInsets.symmetric(vertical: 8),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
-        itemCount: AppCategories.all.length,
+        itemCount: _categories.length + 1, // +1 for "All"
         itemBuilder: (context, index) {
-          final category = AppCategories.all[index];
-          final isSelected = _selectedCategory == category;
+          if (index == 0) {
+            final isSelected = _selectedCategoryId.isEmpty;
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: FilterChip(
+                label: const Text(
+                  'All',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                selected: isSelected,
+                onSelected: (selected) async {
+                  setState(() {
+                    _selectedCategoryId = '';
+
+                  });
+                  await _loadProducts();
+                },
+                backgroundColor: Colors.white,
+                selectedColor: AppColors.crustBrown,
+                checkmarkColor: Colors.white,
+                side: BorderSide(
+                  color: isSelected ? AppColors.crustBrown : AppColors.divider,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                elevation: isSelected ? 2 : 0,
+              ),
+            );
+          }
+
+          final category = _categories[index - 1];
+          final isSelected = _selectedCategoryId == category.id;
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: FilterChip(
               label: Text(
-                category,
+                category.name,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 13,
                   fontWeight: FontWeight.w500,
                   color: isSelected ? Colors.white : AppColors.textSecondary,
                 ),
               ),
               selected: isSelected,
-              onSelected: (selected) {
+              onSelected: (selected) async {
                 setState(() {
-                  _selectedCategory = category;
+                  _selectedCategoryId = category.id;
                 });
+                await _loadProducts();
               },
               backgroundColor: Colors.white,
               selectedColor: AppColors.crustBrown,
@@ -418,29 +627,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             ),
           );
         },
-      ),
-    );
-  }
-
-  Widget _buildSectionHeader(String title, {required VoidCallback onSeeAll}) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          TextButton(
-            onPressed: onSeeAll,
-            child: const Text('See all'),
-          ),
-        ],
       ),
     );
   }
@@ -489,97 +675,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           ],
         );
       },
-    );
-  }
-
-  void _showSearchDialog() {
-    final controller = TextEditingController(text: _searchQuery);
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Search Products'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Search cakes, pastries, breads...',
-          ),
-          onSubmitted: (value) {
-            setState(() {
-              _searchQuery = value.trim();
-            });
-            Navigator.pop(context);
-          },
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              setState(() {
-                _searchQuery = controller.text.trim();
-              });
-              Navigator.pop(context);
-            },
-            child: const Text('Search'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showBudgetDialog() {
-    final controller = TextEditingController(
-      text: _maxBudget?.toStringAsFixed(0) ?? '',
-    );
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Maximum Budget (Rs.)'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            hintText: 'Enter max budget',
-            prefixText: 'Rs. ',
-          ),
-          onSubmitted: (value) {
-            final budget = double.tryParse(value);
-            if (budget != null && budget >= 0) {
-              setState(() {
-                _maxBudget = budget;
-              });
-            }
-            Navigator.pop(context);
-          },
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              setState(() {
-                _maxBudget = null;
-              });
-              Navigator.pop(context);
-            },
-            child: const Text('Clear'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final budget = double.tryParse(controller.text);
-              if (budget != null && budget >= 0) {
-                setState(() {
-                  _maxBudget = budget;
-                });
-              }
-              Navigator.pop(context);
-            },
-            child: const Text('Apply'),
-          ),
-        ],
-      ),
     );
   }
 }
