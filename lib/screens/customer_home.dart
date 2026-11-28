@@ -42,7 +42,26 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Future<void> _loadData() async {
     try {
-      // Load all data concurrently with a 5-second timeout
+      // If Supabase is not configured, use mock data immediately (no timeout needed)
+      if (!ProductService.isSupabaseConfigured) {
+        final categories = await _productService.getCategories();
+        final products = await _productService.getProducts();
+        final deals = await _productService.getEndOfDayDeals();
+        final discounts = await _productService.getActiveDiscounts();
+
+        if (mounted) {
+          setState(() {
+            _categories = categories;
+            _allProducts = products;
+            _deals = deals;
+            _activeDiscounts = discounts;
+            _isLoading = false;
+          });
+        }
+        return;
+      }
+
+      // Supabase IS configured - use timeout for safety
       await Future.any([
         Future.wait([
           _loadCategories(),
@@ -62,6 +81,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           }
         }),
       ]);
+
+      // Always stop loading after the above completes
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -69,13 +95,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           _isLoading = false;
         });
       }
-    }
-
-    // Always stop loading after the above completes
-    if (mounted) {
-      setState(() {
-        _isLoading = false;
-      });
     }
   }
 

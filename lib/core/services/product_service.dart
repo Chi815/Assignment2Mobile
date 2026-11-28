@@ -121,6 +121,9 @@ class _MockData {
 class ProductService {
   final SupabaseService _supabase = SupabaseService();
 
+  /// Whether Supabase is configured with real credentials (not placeholders).
+  static bool get isSupabaseConfigured => _MockData.isSupabaseConfigured;
+
   /// Fetch all active categories ordered by sort_order.
   Future<List<Category>> getCategories() async {
     if (!_MockData.isSupabaseConfigured) {
