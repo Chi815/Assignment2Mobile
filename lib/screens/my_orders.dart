@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/custom_card.dart';
 import '../../core/widgets/custom_button.dart';
+import '../../core/widgets/customer_bottom_nav.dart';
 
 /// My Orders page showing order history with status tracking.
 class MyOrdersScreen extends StatelessWidget {
@@ -17,8 +18,17 @@ class MyOrdersScreen extends StatelessWidget {
         elevation: 0,
         foregroundColor: AppColors.textPrimary,
         centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.pop(context),
+          ),
+        ],
       ),
       body: _buildOrdersList(),
+      bottomNavigationBar: const CustomerBottomNav(
+        currentIndex: 2,
+      ),
     );
   }
 

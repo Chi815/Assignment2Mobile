@@ -37,6 +37,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             elevation: 0,
             foregroundColor: AppColors.textPrimary,
             centerTitle: true,
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
           ),
           body: cart.isEmpty
               ? const Center(

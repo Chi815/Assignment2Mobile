@@ -6,6 +6,7 @@ import '../../core/models/products.dart';
 import '../../core/services/product_service.dart';
 import 'package:provider/provider.dart';
 import '../../core/providers/cart_provider.dart';
+import '../../core/widgets/customer_bottom_nav.dart';
 
 /// Product detail page with image, price, description, and Add to Cart.
 class ProductDetailScreen extends StatefulWidget {
@@ -48,6 +49,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       backgroundColor: AppColors.surfaceBg,
       body: CustomScrollView(
         slivers: [
+          SliverAppBar(
+            title: const Text('Product Details'),
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            foregroundColor: AppColors.textPrimary,
+            centerTitle: true,
+            floating: true,
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
           // Product image
           SliverToBoxAdapter(
             child: Container(
@@ -297,6 +312,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ),
             ),
         ],
+      ),
+      bottomNavigationBar: const CustomerBottomNav(
+        currentIndex: 0,
       ),
     );
   }

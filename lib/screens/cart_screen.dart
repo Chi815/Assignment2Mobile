@@ -5,6 +5,7 @@ import '../../core/widgets/custom_button.dart';
 import '../../core/widgets/custom_card.dart';
 import '../../core/providers/cart_provider.dart';
 import 'package:provider/provider.dart';
+import '../../core/widgets/customer_bottom_nav.dart';
 
 /// Shopping cart page showing items, quantities, and checkout option.
 class CartScreen extends StatelessWidget {
@@ -22,13 +23,24 @@ class CartScreen extends StatelessWidget {
             elevation: 0,
             foregroundColor: AppColors.textPrimary,
             centerTitle: true,
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
           ),
           body: cart.isEmpty
               ? _buildEmptyCart(context)
-              : _buildCartContent(context, cart),
-          bottomNavigationBar: cart.isEmpty
-              ? null
-              : _buildCheckoutBar(context, cart),
+              : Column(
+                  children: [
+                    Expanded(child: _buildCartContent(context, cart)),
+                    _buildCheckoutBar(context, cart),
+                  ],
+                ),
+          bottomNavigationBar: const CustomerBottomNav(
+            currentIndex: 1,
+          ),
         );
       },
     );
@@ -207,10 +219,9 @@ class CartScreen extends StatelessWidget {
           ),
         ],
       ),
-      child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -244,7 +255,6 @@ class CartScreen extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
+      );
   }
 }
