@@ -125,7 +125,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    product.name,
+                    product.name ?? 'Unknown Product',
                     style: const TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
@@ -149,7 +149,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   Row(
                     children: [
                       Text(
-                        'Rs. ${product.basePrice.toStringAsFixed(0)}',
+                        'Rs. ${product.basePrice?.toStringAsFixed(0) ?? '0'}',
                         style: const TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
@@ -232,7 +232,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       DoughMateSecondaryButton(
                         text: '+',
                         onPressed: product.isAvailable &&
-                                _quantity < product.stockQuantity
+                                _quantity < (product.stockQuantity ?? 0)
                             ? () => setState(() => _quantity++)
                             : null,
                         isLoading: false,
@@ -250,7 +250,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           ? () {
                               context.read<CartProvider>().addItem(
                                 productId: product.id,
-                                name: product.name,
+                                name: product.name ?? 'Unknown Product',
                                 categoryName: product.categoryId ?? 'Category',
                                 unitPrice: product.basePrice,
                                 imageUrl: product.imageUrl,
@@ -385,7 +385,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  product.name,
+                  product.name ?? 'Unknown Product',
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -396,7 +396,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Rs. ${product.basePrice.toStringAsFixed(0)}',
+                  'Rs. ${product.basePrice?.toStringAsFixed(0) ?? '0'}',
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,

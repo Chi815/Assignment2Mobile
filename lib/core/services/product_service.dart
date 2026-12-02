@@ -169,7 +169,7 @@ class ProductService {
       if (maxBudget != null) {
         final activeDiscounts = _MockData.discounts;
         filtered = filtered.where((p) {
-          return getEffectivePrice(p, activeDiscounts) <= maxBudget;
+          return (getEffectivePrice(p, activeDiscounts) ?? 0) <= maxBudget;
         }).toList();
       }
 
@@ -209,7 +209,7 @@ class ProductService {
             .toList();
 
         return products.where((product) {
-          return getEffectivePrice(product, activeDiscounts) <= maxBudget;
+          return (getEffectivePrice(product, activeDiscounts) ?? 0) <= maxBudget;
         }).toList();
       }
 
@@ -306,7 +306,7 @@ class ProductService {
   }
 
   /// Compute effective price for a product considering active discounts.
-  double getEffectivePrice(Product product, List<Discount> discounts) {
+  double? getEffectivePrice(Product product, List<Discount> discounts) {
     final activeDiscount = discounts.firstWhere(
       (d) => d.productId == product.id && d.isCurrentlyActive,
       orElse: () => Discount(

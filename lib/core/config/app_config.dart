@@ -9,12 +9,12 @@ class AppConfig {
   // Replace these placeholder values with your actual Firebase project config
   // from the Firebase Console (Project Settings > General > Your apps).
   // ---------------------------------------------------------------
-  static const String firebaseApiKey = 'AIzaSyAqyjz6mkPL6rEDNYEmU04b1Q9f1uKEzYc';
-  static const String firebaseAuthDomain = 'doughmate-6df37.firebaseapp.com';
-  static const String firebaseProjectId = 'doughmate-6df37';
-  static const String firebaseStorageBucket = 'doughmate-6df37.firebasestorage.app';
-  static const String firebaseMessagingSenderId = '198310514253';
-  static const String firebaseAppId = '1:198310514253:android:d6884ff30c94a8cc89d604';
+  static const String firebaseApiKey = 'AIzaSyBeTEjiYAy7TVH-Pt7mrKmsDqXzsjSbuHk';
+  static const String firebaseAuthDomain = 'doughmate-a5428.firebaseapp.com';
+  static const String firebaseProjectId = 'doughmate-a5428';
+  static const String firebaseStorageBucket = 'doughmate-a5428.firebasestorage.app';
+  static const String firebaseMessagingSenderId = '1052008828933';
+  static const String firebaseAppId = '1:1052008828933:android:e7f792079c09ca822c8c6c';
   static const String firebaseMeasurementId = '';
 
   // ---------------------------------------------------------------
@@ -22,10 +22,10 @@ class AppConfig {
   // Replace these placeholder values with your actual Supabase project
   // credentials from the Supabase Dashboard (Project Settings > API).
   // ---------------------------------------------------------------
-  static const String supabaseUrl = 'https://your-project-ref.supabase.co';
-  static const String supabaseAnonKey = 'your-supabase-anon-key';
+  static const String supabaseUrl = 'https://zrhucdscecvqjrclshzc.supabase.co/rest/v1/';
+  static const String supabaseAnonKey = 'sb_publishable_uzZ94Dg2YPmp4yqzm3fIXg_B4z4N_Xq';
   static const String supabaseServiceRoleKey =
-      'your-supabase-service-role-key';
+      '';
 
   // ---------------------------------------------------------------
   // App configuration

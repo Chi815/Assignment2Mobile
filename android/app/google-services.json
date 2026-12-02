@@ -1,40 +1,21 @@
 {
   "project_info": {
-    "project_number": "198310514253",
-    "project_id": "doughmate-6df37",
-    "storage_bucket": "doughmate-6df37.firebasestorage.app"
+    "project_number": "1052008828933",
+    "project_id": "doughmate-a5428",
+    "storage_bucket": "doughmate-a5428.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:198310514253:android:25bc39fc6b3a021c89d604",
+        "mobilesdk_app_id": "1:1052008828933:android:e7f792079c09ca822c8c6c",
         "android_client_info": {
-          "package_name": "com.bakery.doughmate"
+          "package_name": "com.company.doughmate"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyAqyjz6mkPL6rEDNYEmU04b1Q9f1uKEzYc"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:198310514253:android:d6884ff30c94a8cc89d604",
-        "android_client_info": {
-          "package_name": "com.example.doughmate"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyAqyjz6mkPL6rEDNYEmU04b1Q9f1uKEzYc"
+          "current_key": "AIzaSyBeTEjiYAy7TVH-Pt7mrKmsDqXzsjSbuHk"
         }
       ],
       "services": {

@@ -33,31 +33,22 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   bool _isLoading = true;
   String? _error;
-  bool _mounted = false;
 
   @override
   void initState() {
     super.initState();
-    _mounted = true;
     _loadData();
-  }
-
-  @override
-  void dispose() {
-    _mounted = false;
-    super.dispose();
   }
 
   Future<void> _loadData() async {
     try {
-      // If Supabase is not configured, use mock data immediately (no timeout needed)
       if (!ProductService.isSupabaseConfigured) {
         final categories = await _productService.getCategories();
         final products = await _productService.getProducts();
         final deals = await _productService.getEndOfDayDeals();
         final discounts = await _productService.getActiveDiscounts();
 
-        if (_mounted) {
+        if (mounted) {
           setState(() {
             _categories = categories;
             _allProducts = products;
@@ -69,7 +60,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         return;
       }
 
-      // Supabase IS configured - use timeout for safety
       await Future.any([
         Future.wait([
           _loadCategories(),
@@ -78,7 +68,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           _loadDiscounts(),
         ]),
         Future.delayed(const Duration(seconds: 5), () {
-          if (_mounted) {
+          if (mounted) {
             setState(() {
               _isLoading = false;
               if (_error == null) {
@@ -89,13 +79,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         }),
       ]);
 
-      if (_mounted) {
+      if (mounted) {
         setState(() {
           _isLoading = false;
         });
       }
     } catch (e) {
-      if (_mounted) {
+      if (mounted) {
         setState(() {
           _error = 'Failed to load data. Please try again.';
           _isLoading = false;
@@ -106,7 +96,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Future<void> _loadCategories() async {
     final categories = await _productService.getCategories();
-    if (_mounted) {
+    if (mounted) {
       setState(() {
         _categories = categories;
       });
@@ -119,7 +109,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       searchQuery: _searchQuery,
       maxBudget: _maxBudget,
     );
-    if (_mounted) {
+    if (mounted) {
       setState(() {
         _allProducts = products;
       });
@@ -128,7 +118,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Future<void> _loadDeals() async {
     final deals = await _productService.getEndOfDayDeals();
-    if (_mounted) {
+    if (mounted) {
       setState(() {
         _deals = deals;
       });
@@ -137,14 +127,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Future<void> _loadDiscounts() async {
     final discounts = await _productService.getActiveDiscounts();
-    if (_mounted) {
+    if (mounted) {
       setState(() {
         _activeDiscounts = discounts;
       });
     }
   }
 
-  /// Get products filtered by category, search, and budget.
   List<Product> get _filteredProducts {
     return _allProducts.where((product) {
       if (!product.isActive || !product.isAvailable) return false;
@@ -161,7 +150,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           product,
           _activeDiscounts,
         );
-        if (effectivePrice > _maxBudget!) return false;
+        if ((effectivePrice ?? 0) > _maxBudget!) return false;
       }
 
       return true;
@@ -173,10 +162,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   List<Map<String, dynamic>> get _activeDeals {
     return _deals.where((deal) {
-      final product = (deal['products'] as Map<String, dynamic>);
+      final product = deal['products'];
+      if (product == null || product is! Map<String, dynamic>) return false;
       return product['is_active'] == true &&
           product['is_available'] == true &&
-          (product['stock_quantity'] as int) > 0;
+          ((product['stock_quantity'] as int?) ?? 0) > 0;
     }).toList();
   }
 
@@ -453,7 +443,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          // Header with search and budget filter
           SliverPersistentHeader(
             pinned: true,
             delegate: _CustomerHeaderDelegate(
@@ -468,11 +457,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               },
             ),
           ),
-          // Categories scroll
           SliverToBoxAdapter(
             child: _buildCategoriesSection(),
           ),
-          // Available Cakes Today
           SliverToBoxAdapter(
             child: _buildSectionHeader(
               'Available Cakes Today',
@@ -534,7 +521,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     ),
             ),
           ),
-          // End-of-Day Deals
           SliverToBoxAdapter(
             child: _buildSectionHeader(
               'End-of-Day Deals',
@@ -591,7 +577,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     ),
             ),
           ),
-          // Product grid (filtered results)
           if (hasNoResults)
             SliverFillRemaining(
               child: _buildEmptyState(
@@ -614,7 +599,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       margin: const EdgeInsets.symmetric(vertical: 8),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
-        itemCount: _categories.length + 1, // +1 for "All"
+        itemCount: _categories.length + 1,
         itemBuilder: (context, index) {
           if (index == 0) {
             final isSelected = _selectedCategoryId.isEmpty;
@@ -694,7 +679,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           onTap: (index) {
             switch (index) {
               case 0:
-                break; // Home
+                break;
               case 1:
                 Navigator.pushNamed(context, AppConstants.cart);
                 break;
@@ -734,7 +719,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 }
 
-/// Delegate for the persistent header.
 class _CustomerHeaderDelegate extends SliverPersistentHeaderDelegate {
   final String title;
   final VoidCallback? onSearchPressed;
