@@ -9,7 +9,7 @@ class AppConfig {
   // Replace these placeholder values with your actual Firebase project config
   // from the Firebase Console (Project Settings > General > Your apps).
   // ---------------------------------------------------------------
-  static const String firebaseApiKey = 'AIzaSyBeTEjiYAy7TVH-Pt7mrKmsDqXzsjSbuHk';
+  static const String firebaseApiKey = '';
   static const String firebaseAuthDomain = 'doughmate-a5428.firebaseapp.com';
   static const String firebaseProjectId = 'doughmate-a5428';
   static const String firebaseStorageBucket = 'doughmate-a5428.firebasestorage.app';
