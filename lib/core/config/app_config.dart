@@ -22,7 +22,7 @@ class AppConfig {
   // Replace these placeholder values with your actual Supabase project
   // credentials from the Supabase Dashboard (Project Settings > API).
   // ---------------------------------------------------------------
-  static const String supabaseUrl = 'https://zrhucdscecvqjrclshzc.supabase.co/rest/v1/';
+  static const String supabaseUrl = 'https://zrhucdscecvqjrclshzc.supabase.co';
   static const String supabaseAnonKey = 'sb_publishable_uzZ94Dg2YPmp4yqzm3fIXg_B4z4N_Xq';
   static const String supabaseServiceRoleKey =
       '';

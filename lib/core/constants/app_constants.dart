@@ -22,6 +22,7 @@ class AppConstants {
   static const String stockManagement = '/stock-management';
   static const String discountManagement = '/discount-management';
   static const String ownerProfile = '/owner-profile';
+  static const String notifications = '/notifications';
 
   // User roles
   static const String roleCustomer = 'customer';

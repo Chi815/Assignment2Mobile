@@ -1,4 +1,4 @@
-package com.example.doughmate
+package com.company.doughmate
 
 import io.flutter.embedding.android.FlutterActivity
 

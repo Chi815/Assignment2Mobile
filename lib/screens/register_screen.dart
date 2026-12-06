@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../core/providers/auth_provider.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/custom_button.dart';
 import '../core/widgets/custom_card.dart';
 import '../core/widgets/app_logo.dart';
 import '../core/constants/app_constants.dart';
 
-/// Customer / Bakery Owner registration screen.
+
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -37,7 +39,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _handleRegister() async {
-    // Validate passwords match
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    if (name.isEmpty || email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please fill in all fields.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
     if (!_passwordsMatch) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -48,15 +63,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    // TODO Phase 3: Connect to Firebase Auth registration + Supabase profile creation.
+    final auth = context.read<AuthProvider>();
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(seconds: 1));
+
+    final ok = await auth.signUp(
+      email: email,
+      password: password,
+      displayName: name,
+      role: _selectedRole,
+      bakeryName: null,
+    );
+
+    if (!mounted) return;
     setState(() => _isLoading = false);
-    if (mounted) {
+
+    if (ok) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Firebase registration not yet connected (Phase 3).'),
-          backgroundColor: AppColors.warning,
+        SnackBar(
+          content: Text(auth.error ?? 'Registration failed.'),
+          backgroundColor: AppColors.error,
         ),
       );
     }
@@ -136,6 +163,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   TextField(
                     controller: _confirmPasswordController,
                     obscureText: _obscureConfirmPassword,
+                    onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
                       labelText: 'Confirm password',
                       hintText: '••••••••',
@@ -146,8 +174,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ? Icons.visibility_outlined
                               : Icons.visibility_off_outlined,
                         ),
-                        onPressed: () =>
-                            setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+                        onPressed: () => setState(
+                                () => _obscureConfirmPassword = !_obscureConfirmPassword),
                       ),
                       errorText: _passwordsMatch ? null : 'Passwords do not match',
                     ),

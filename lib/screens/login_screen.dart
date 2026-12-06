@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/custom_button.dart';
 import '../core/widgets/custom_card.dart';
 import '../core/widgets/app_logo.dart';
 import '../core/constants/app_constants.dart';
+import '../core/providers/auth_provider.dart';
 
 /// Customer / Bakery Owner login screen.
 class LoginScreen extends StatefulWidget {
@@ -27,15 +29,91 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _handleSignIn() async {
-    // TODO Phase 3: Connect to Firebase Auth sign-in.
-    setState(() => _isLoading = true);
-    await Future.delayed(const Duration(seconds: 1));
-    setState(() => _isLoading = false);
-    if (mounted) {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
+
+    if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Firebase sign-in not yet connected (Phase 3).'),
+          content: Text('Please enter email and password.'),
           backgroundColor: AppColors.warning,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final auth = context.read<AuthProvider>();
+      final success = await auth.signIn(email: email, password: password);
+
+      if (!mounted) return;
+
+      if (success) {
+        // AuthWrapper handles role-based routing automatically
+        // Just show a brief success message
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Signed in successfully.'),
+            backgroundColor: AppColors.leafGreen,
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(auth.error ?? 'Sign-in failed.'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Sign-in error: $e'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _handleForgotPassword() async {
+    final email = _emailController.text.trim();
+    if (email.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter your email.'),
+          backgroundColor: AppColors.warning,
+        ),
+      );
+      return;
+    }
+
+    final auth = context.read<AuthProvider>();
+    final buttonContext = context;
+
+    final resetSuccess = await auth.resetPassword(email: email);
+    if (!mounted) return;
+    if (resetSuccess) {
+      // ignore: use_build_context_synchronously
+      ScaffoldMessenger.of(buttonContext).showSnackBar(
+        const SnackBar(
+          content: Text('Password reset email sent.'),
+          backgroundColor: AppColors.leafGreen,
+        ),
+      );
+    } else {
+      // ignore: use_build_context_synchronously
+      ScaffoldMessenger.of(buttonContext).showSnackBar(
+        SnackBar(
+          content: Text(auth.error ?? 'Reset failed.'),
+          backgroundColor: AppColors.error,
         ),
       );
     }
@@ -107,15 +185,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     alignment: Alignment.centerRight,
                     child: DoughMateTextButton(
                       text: 'Forgot password?',
-                      onPressed: () {
-                        // TODO Phase 3: password reset flow.
-                      },
+                      onPressed: () => _handleForgotPassword(),
                     ),
                   ),
                   const SizedBox(height: 24),
                   DoughMatePrimaryButton(
                     text: 'Sign in',
-                    onPressed: _handleSignIn,
+                    onPressed: _isLoading ? null : _handleSignIn,
                     isLoading: _isLoading,
                     icon: Icons.login,
                   ),

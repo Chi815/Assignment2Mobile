@@ -4,7 +4,7 @@ class Profile {
   final String firebaseUid;
   final String email;
   final String displayName;
-  final String role; // 'customer' | 'owner'
+  final String? role; // 'customer' | 'owner'
   final String? bakeryName;
   final String? avatarUrl;
   final DateTime createdAt;

@@ -1,14 +1,9 @@
--- ============================================================================
--- DoughMate Database Schema (Supabase PostgreSQL)
--- Run this in the Supabase SQL Editor
--- ============================================================================
 
--- Enable UUID extension if not already enabled
+
+
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
--- ---------------------------------------------------------------------------
--- 1. profiles
--- ---------------------------------------------------------------------------
+
 CREATE TABLE IF NOT EXISTS profiles (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   firebase_uid TEXT UNIQUE NOT NULL,

@@ -1,4 +1,8 @@
 /// Order placed by a customer.
+library;
+
+import 'package:doughmate/core/models/order_items.dart';
+
 class Order {
   final String id;
   final String customerId;
@@ -14,6 +18,7 @@ class Order {
   final double totalAmount;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final List<OrderItem> orderItems; // order items for this order
 
   Order({
     required this.id,
@@ -30,6 +35,7 @@ class Order {
     required this.totalAmount,
     required this.createdAt,
     required this.updatedAt,
+    this.orderItems = const [],
   });
 
   factory Order.fromJson(Map<String, dynamic> json) {
@@ -48,6 +54,9 @@ class Order {
       totalAmount: (json['total_amount'] as num).toDouble(),
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
+      orderItems: (json['order_items'] as List<dynamic>?)
+          ?.map((item) => OrderItem.fromJson(item as Map<String, dynamic>))
+          .toList() ?? [],
     );
   }
 

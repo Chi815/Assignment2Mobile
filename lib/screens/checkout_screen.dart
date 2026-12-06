@@ -185,20 +185,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ),
         const SizedBox(height: 12),
         DoughMateCard(
-          child: RadioListTile<String>(
+          child: ListTile(
             title: const Text('Pay at Bakery'),
             subtitle: const Text('Pay when you collect your order'),
-            value: 'pay_at_bakery',
-            groupValue: 'pay_at_bakery',
-            activeColor: AppColors.crustBrown,
-            onChanged: (value) {},
+            leading: const Icon(
+              Icons.payment,
+              color: AppColors.crustBrown,
+            ),
+            trailing: const Icon(Icons.check_circle, color: AppColors.crustBrown),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildCartItemRow(cart_item) {
+  Widget _buildCartItemRow(CartItem cartItem) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -224,7 +225,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  cart_item.name,
+                  cartItem.name,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -233,7 +234,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${cart_item.quantity} x Rs. ${cart_item.unitPrice.toStringAsFixed(0)}',
+                  '${cartItem.quantity} x Rs. ${cartItem.unitPrice.toStringAsFixed(0)}',
                   style: const TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,
@@ -243,7 +244,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ),
           ),
           Text(
-            'Rs. ${cart_item.lineTotal.toStringAsFixed(0)}',
+            'Rs. ${cartItem.lineTotal.toStringAsFixed(0)}',
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,

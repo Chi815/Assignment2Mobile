@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:doughmate/core/services/supabase_service.dart';
+import 'package:doughmate/core/services/fcm_service.dart';
+import 'package:doughmate/core/services/notification_service.dart';
 import 'package:doughmate/core/models/profiles.dart';
 
 /// Authentication state and actions for DoughMate.
@@ -10,6 +13,8 @@ import 'package:doughmate/core/models/profiles.dart';
 class AuthProvider extends ChangeNotifier {
   FirebaseAuth? _authInstance;
   final SupabaseService _supabase = SupabaseService();
+  final FcmService _fcm = FcmService();
+  final NotificationService _notifications = NotificationService();
 
   /// Firebase Auth instance, lazily initialized. Returns null if Firebase isn't initialized (e.g., tests).
   FirebaseAuth? get _auth {
@@ -27,6 +32,10 @@ class AuthProvider extends ChangeNotifier {
   Profile? _profile;
   bool _isLoading = false;
   String? _error;
+  DoughMateNotification? _lastNotification;
+
+  /// Most recent FCM notification received (for UI display).
+  DoughMateNotification? get lastNotification => _lastNotification;
 
   /// Current Firebase user (null if not signed in).
   User? get user => _firebaseUser;
@@ -52,6 +61,13 @@ class AuthProvider extends ChangeNotifier {
   AuthProvider() {
     _firebaseUser = _safeFirebaseUser();
     _listenToAuthChanges();
+    // Load profile immediately if there's already a signed-in user
+    // (e.g., app reopened with saved session). The auth state listener
+    // only fires on changes, not on initial load, so we need to handle
+    // the startup case explicitly.
+    if (_firebaseUser != null) {
+      _loadProfile(_firebaseUser!.uid);
+    }
   }
 
   /// Safely get the current Firebase user without throwing if Firebase isn't initialized.
@@ -100,6 +116,16 @@ class AuthProvider extends ChangeNotifier {
         print('Profile not found for firebase_uid $firebaseUid: $e');
       }
     }
+
+    // Initialize FCM with the user's profile so push tokens are registered.
+    if (_profile != null) {
+      await _fcm.init(
+        profileId: _profile!.id,
+        onMessage: _handleForegroundMessage,
+        onMessageOpenedApp: _handleMessageOpenedApp,
+      );
+    }
+
     notifyListeners();
   }
 
@@ -112,6 +138,28 @@ class AuthProvider extends ChangeNotifier {
   /// Set error message and notify listeners.
   void _setError(String? message) {
     _error = message;
+    notifyListeners();
+  }
+
+  // -------------------------------------------------------------------------
+  // FCM message handlers
+  // -------------------------------------------------------------------------
+
+  /// Handle a notification received while the app is in the foreground.
+  void _handleForegroundMessage(RemoteMessage message) {
+    _lastNotification = _notifications.parseMessage(message);
+    notifyListeners();
+  }
+
+  /// Handle a notification tap that opens the app from background/terminated.
+  void _handleMessageOpenedApp(RemoteMessage message) {
+    _lastNotification = _notifications.parseMessage(message);
+    notifyListeners();
+  }
+
+  /// Clear the last notification (e.g., after user views it).
+  void clearLastNotification() {
+    _lastNotification = null;
     notifyListeners();
   }
 
@@ -210,14 +258,20 @@ class AuthProvider extends ChangeNotifier {
   // -------------------------------------------------------------------------
 
   /// Sign out the current user from Firebase and Supabase.
+  /// Clears the FCM device token on sign-out.
   Future<void> signOut() async {
     await _setLoading(true);
     _setError(null);
 
     try {
+      // Clear FCM token before signing out.
+      if (_firebaseUser != null) {
+        await _fcm.clearToken(profileId: _firebaseUser!.uid);
+      }
       await _supabase.signOut();
       await _auth?.signOut();
       // authStateChanges listener will clear _profile and _firebaseUser.
+      _lastNotification = null;
     } catch (e) {
       _setError('Sign-out failed: $e');
     } finally {

@@ -41,8 +41,9 @@ class _AuthWrapperState extends State<AuthWrapper> {
   Widget build(BuildContext context) {
     return Consumer<AuthProvider>(
       builder: (context, auth, child) {
-        // While auth state is still resolving (and within timeout), show splash.
-        if (!_authResolved && auth.isLoading) {
+        // While auth state is still resolving, show splash.
+        // This covers both Firebase auth initialization and profile loading.
+        if (!_authResolved && (auth.isLoading || auth.profile == null && auth.isAuthenticated)) {
           return const SplashScreenPlaceholder();
         }
 

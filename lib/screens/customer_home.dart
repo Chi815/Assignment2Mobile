@@ -5,8 +5,8 @@ import '../../core/widgets/customer_header.dart';
 import '../../core/widgets/product_card.dart';
 import '../../core/widgets/custom_button.dart';
 import '../../core/models/products.dart';
-import '../../core/models/discounts.dart';
 import '../../core/models/categories.dart';
+import '../../core/models/discounts.dart';
 import '../../core/services/product_service.dart';
 import 'package:provider/provider.dart';
 import '../../core/providers/cart_provider.dart';
@@ -24,7 +24,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   List<Product> _allProducts = [];
   List<Category> _categories = [];
-  List<Map<String, dynamic>> _deals = [];
   List<Discount> _activeDiscounts = [];
 
   String _selectedCategoryId = '';
@@ -42,43 +41,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Future<void> _loadData() async {
     try {
-      if (!ProductService.isSupabaseConfigured) {
-        final categories = await _productService.getCategories();
-        final products = await _productService.getProducts();
-        final deals = await _productService.getEndOfDayDeals();
-        final discounts = await _productService.getActiveDiscounts();
-
-        if (mounted) {
-          setState(() {
-            _categories = categories;
-            _allProducts = products;
-            _deals = deals;
-            _activeDiscounts = discounts;
-            _isLoading = false;
-          });
-        }
-        return;
-      }
-
-      await Future.any([
-        Future.wait([
-          _loadCategories(),
-          _loadProducts(),
-          _loadDeals(),
-          _loadDiscounts(),
-        ]),
-        Future.delayed(const Duration(seconds: 5), () {
-          if (mounted) {
-            setState(() {
-              _isLoading = false;
-              if (_error == null) {
-                _error = 'Data loading took too long. Using cached data.';
-              }
-            });
-          }
-        }),
+      await Future.wait([
+        _loadCategories(),
+        _loadProducts(),
+        _loadDiscounts(),
       ]);
-
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -116,17 +83,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     }
   }
 
-  Future<void> _loadDeals() async {
-    final deals = await _productService.getEndOfDayDeals();
-    if (mounted) {
-      setState(() {
-        _deals = deals;
-      });
-    }
-  }
-
   Future<void> _loadDiscounts() async {
-    final discounts = await _productService.getActiveDiscounts();
+    final discounts = await _productService.getDiscounts();
     if (mounted) {
       setState(() {
         _activeDiscounts = discounts;
@@ -134,23 +92,24 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     }
   }
 
+  /// Get products filtered by category, search, and budget.
   List<Product> get _filteredProducts {
     return _allProducts.where((product) {
       if (!product.isActive || !product.isAvailable) return false;
       if (product.stockQuantity <= 0) return false;
 
+      // Search filter (case-insensitive name match)
       if (_searchQuery != null &&
           _searchQuery!.isNotEmpty &&
           !product.name.toLowerCase().contains(_searchQuery!.toLowerCase())) {
         return false;
       }
 
+      // Budget filter (using effective price)
       if (_maxBudget != null) {
-        final effectivePrice = _productService.getEffectivePrice(
-          product,
-          _activeDiscounts,
-        );
-        if ((effectivePrice ?? 0) > _maxBudget!) return false;
+        final effectivePrice =
+            _productService.getEffectivePrice(product, _activeDiscounts);
+        if (effectivePrice > _maxBudget!) return false;
       }
 
       return true;
@@ -160,21 +119,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   List<Product> get _featuredCakes =>
       _allProducts.where((p) => p.isFeaturedCakeToday && p.isAvailable).toList();
 
-  List<Map<String, dynamic>> get _activeDeals {
-    return _deals.where((deal) {
-      final product = deal['products'];
-      if (product == null || product is! Map<String, dynamic>) return false;
-      return product['is_active'] == true &&
-          product['is_available'] == true &&
-          ((product['stock_quantity'] as int?) ?? 0) > 0;
-    }).toList();
-  }
-
   Future<void> _refreshData() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+    setState(() => _isLoading = true);
     await _loadData();
   }
 
@@ -182,7 +128,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     final controller = TextEditingController(text: _searchQuery);
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Search Products'),
         content: TextField(
           controller: controller,
@@ -191,25 +137,27 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             hintText: 'Search cakes, pastries, breads...',
           ),
           onSubmitted: (value) async {
+            if (!mounted) return;
             setState(() {
               _searchQuery = value.trim();
             });
-            await _loadProducts();
-            Navigator.pop(context);
+            _loadProducts();
+            Navigator.pop(dialogContext);
           },
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () async {
+              if (!mounted) return;
               setState(() {
                 _searchQuery = controller.text.trim();
               });
-              await _loadProducts();
-              Navigator.pop(context);
+              _loadProducts();
+              Navigator.pop(dialogContext);
             },
             child: const Text('Search'),
           ),
@@ -224,7 +172,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Maximum Budget (Rs.)'),
         content: TextField(
           controller: controller,
@@ -237,22 +185,24 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           onSubmitted: (value) async {
             final budget = double.tryParse(value);
             if (budget != null && budget >= 0) {
+              if (!mounted) return;
               setState(() {
                 _maxBudget = budget;
               });
-              await _loadProducts();
+              _loadProducts();
             }
-            Navigator.pop(context);
+            Navigator.pop(dialogContext);
           },
         ),
         actions: [
           TextButton(
             onPressed: () async {
+              if (!mounted) return;
               setState(() {
                 _maxBudget = null;
               });
-              await _loadProducts();
-              Navigator.pop(context);
+              _loadProducts();
+              Navigator.pop(dialogContext);
             },
             child: const Text('Clear'),
           ),
@@ -260,12 +210,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             onPressed: () async {
               final budget = double.tryParse(controller.text);
               if (budget != null && budget >= 0) {
+                if (!mounted) return;
                 setState(() {
                   _maxBudget = budget;
                 });
-                await _loadProducts();
+                _loadProducts();
               }
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
             },
             child: const Text('Apply'),
           ),
@@ -378,6 +329,25 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
+  Discount _buildDiscountForProduct(Product product) {
+    return _activeDiscounts.firstWhere(
+      (d) => d.productId == product.id,
+      orElse: () => Discount(
+        id: '',
+        productId: '',
+        discountType: 'percentage',
+        discountValue: 0,
+        computedFinalPrice: 0,
+        isEndOfDayDeal: false,
+        startsAt: DateTime.now(),
+        endsAt: DateTime.now(),
+        isActive: false,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ),
+    );
+  }
+
   Widget _buildProductGrid(List<Product> products) {
     if (products.isEmpty) {
       return const SizedBox.shrink();
@@ -393,22 +363,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       delegate: SliverChildBuilderDelegate(
         (context, index) {
           final product = products[index];
-          final discount = _activeDiscounts.firstWhere(
-            (d) => d.productId == product.id,
-            orElse: () => Discount(
-              id: '',
-              productId: '',
-              discountType: 'percentage',
-              discountValue: 0,
-              computedFinalPrice: 0,
-              isEndOfDayDeal: false,
-              startsAt: DateTime.now(),
-              endsAt: DateTime.now(),
-              isActive: false,
-              createdAt: DateTime.now(),
-              updatedAt: DateTime.now(),
-            ),
-          );
+          final discount = _buildDiscountForProduct(product);
           return ProductCard(
             product: product,
             activeDiscount: discount,
@@ -437,12 +392,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     }
 
     final hasNoResults = _filteredProducts.isEmpty &&
-        _featuredCakes.isEmpty &&
-        _activeDeals.isEmpty;
+        _featuredCakes.isEmpty;
 
     return Scaffold(
       body: CustomScrollView(
         slivers: [
+          // Header with search and budget filter
           SliverPersistentHeader(
             pinned: true,
             delegate: _CustomerHeaderDelegate(
@@ -455,11 +410,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               onProfilePressed: () {
                 Navigator.pushNamed(context, AppConstants.customerProfile);
               },
+              showBackArrow: false,
             ),
           ),
+          // Categories scroll
           SliverToBoxAdapter(
             child: _buildCategoriesSection(),
           ),
+          // Available Cakes Today
           SliverToBoxAdapter(
             child: _buildSectionHeader(
               'Available Cakes Today',
@@ -481,22 +439,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       itemCount: _featuredCakes.length,
                       itemBuilder: (context, index) {
                         final product = _featuredCakes[index];
-                        final discount = _activeDiscounts.firstWhere(
-                          (d) => d.productId == product.id,
-                          orElse: () => Discount(
-                            id: '',
-                            productId: '',
-                            discountType: 'percentage',
-                            discountValue: 0,
-                            computedFinalPrice: 0,
-                            isEndOfDayDeal: false,
-                            startsAt: DateTime.now(),
-                            endsAt: DateTime.now(),
-                            isActive: false,
-                            createdAt: DateTime.now(),
-                            updatedAt: DateTime.now(),
-                          ),
-                        );
+                        final discount = _buildDiscountForProduct(product);
                         return Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -521,62 +464,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     ),
             ),
           ),
-          SliverToBoxAdapter(
-            child: _buildSectionHeader(
-              'End-of-Day Deals',
-              onSeeAll: () {},
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 200,
-              child: _activeDeals.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'No active deals.',
-                        style: TextStyle(color: AppColors.textSecondary),
-                      ),
-                    )
-                  : ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: _activeDeals.length,
-                      itemBuilder: (context, index) {
-                        final deal = _activeDeals[index];
-                        final productData = deal['products'] as Map<String, dynamic>;
-                        final product = Product.fromJson({
-                          ...productData,
-                          'category_id': productData['category_id'],
-                        });
-                        final discount = Discount.fromJson({
-                          ...deal,
-                          'product_id': productData['id'],
-                          'starts_at': deal['starts_at'],
-                          'ends_at': deal['ends_at'],
-                        });
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 12,
-                          ),
-                          child: SizedBox(
-                            width: 150,
-                            child: ProductCard(
-                              product: product,
-                              activeDiscount: discount,
-                              onTap: () {
-                                Navigator.pushNamed(
-                                  context,
-                                  AppConstants.productDetail,
-                                  arguments: product,
-                                );
-                              },
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ),
+          // Product grid (filtered results)
           if (hasNoResults)
             SliverFillRemaining(
               child: _buildEmptyState(
@@ -599,7 +487,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       margin: const EdgeInsets.symmetric(vertical: 8),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
-        itemCount: _categories.length + 1,
+        itemCount: _categories.length + 1, // +1 for "All"
         itemBuilder: (context, index) {
           if (index == 0) {
             final isSelected = _selectedCategoryId.isEmpty;
@@ -679,7 +567,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           onTap: (index) {
             switch (index) {
               case 0:
-                break;
+                break; // Home
               case 1:
                 Navigator.pushNamed(context, AppConstants.cart);
                 break;
@@ -708,7 +596,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               label: 'Orders',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline),
+              icon: Icon(Icons.person_outlined),
               activeIcon: Icon(Icons.person),
               label: 'Profile',
             ),
@@ -719,12 +607,14 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 }
 
+/// Delegate for the persistent header.
 class _CustomerHeaderDelegate extends SliverPersistentHeaderDelegate {
   final String title;
   final VoidCallback? onSearchPressed;
   final VoidCallback? onBudgetPressed;
   final VoidCallback? onCartPressed;
   final VoidCallback? onProfilePressed;
+  final bool showBackArrow;
 
   _CustomerHeaderDelegate({
     required this.title,
@@ -732,6 +622,7 @@ class _CustomerHeaderDelegate extends SliverPersistentHeaderDelegate {
     this.onBudgetPressed,
     this.onCartPressed,
     this.onProfilePressed,
+    this.showBackArrow = false,
   });
 
   @override
@@ -749,6 +640,7 @@ class _CustomerHeaderDelegate extends SliverPersistentHeaderDelegate {
         onBudgetPressed: onBudgetPressed,
         onCartPressed: onCartPressed,
         onProfilePressed: onProfilePressed,
+        showBackArrow: showBackArrow,
       ),
     );
   }

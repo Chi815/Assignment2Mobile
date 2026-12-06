@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/custom_card.dart';
 import '../../core/models/products.dart';
@@ -36,24 +37,31 @@ class ProductCard extends StatelessWidget {
       child: DoughMateCard(
         padding: EdgeInsets.zero,
         bordered: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Product image
-            ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(16),
-              ),
-              child: SizedBox(
-                height: 80,
-                width: double.infinity,
+        child: ClipRect(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Product image
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(12),
+                ),
+                child: SizedBox(
+                  height: 70,
+                  width: double.infinity,
                 child: product.imageUrl != null
-                    ? Image.network(
-                        product.imageUrl!,
+                    ? CachedNetworkImage(
+                        imageUrl: product.imageUrl!,
                         fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) =>
-                            const Center(
+                        placeholder: (context, url) => const Center(
+                          child: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                        errorWidget: (context, url, error) => const Center(
                           child: Icon(
                             Icons.cake_outlined,
                             size: 36,
@@ -72,7 +80,7 @@ class ProductCard extends StatelessWidget {
             ),
             // Product info
             Padding(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -193,6 +201,7 @@ class ProductCard extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 }

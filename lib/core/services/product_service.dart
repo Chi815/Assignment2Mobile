@@ -40,7 +40,7 @@ class _MockData {
       createdAt: DateTime(2026, 11, 20), updatedAt: DateTime(2026, 11, 20),
     ),
     Product(
-      id: 'prod-002', categoryId: 'cat-002',
+      id: 'prod-002', categoryId: 'cat-003',
       name: 'Croissant',
       description: 'Buttery flaky croissant',
       basePrice: 120, stockQuantity: 25, isAvailable: true, isActive: true,
@@ -90,22 +90,6 @@ class _MockData {
     ),
   ];
 
-  static final List<Map<String, dynamic>> deals = [
-    {
-      'id': 'disc-001',
-      'product_id': 'prod-002',
-      'discount_type': 'percentage',
-      'discount_value': 30,
-      'computed_final_price': 84,
-      'deal_quantity': 20,
-      'is_end_of_day_deal': true,
-      'is_active': true,
-      'starts_at': '2026-11-26T18:00:00.000Z',
-      'ends_at': '2026-11-26T21:00:00.000Z',
-      'products': products[1].toJson(),
-    },
-  ];
-
   static bool get isSupabaseConfigured {
     final url = AppConfig.supabaseUrl;
     final anonKey = AppConfig.supabaseAnonKey;
@@ -121,7 +105,7 @@ class _MockData {
 class ProductService {
   final SupabaseService _supabase = SupabaseService();
 
-  /// Whether Supabase is configured with real credentials (not placeholders).
+  /// Whether Supabase is configured with real credentials.
   static bool get isSupabaseConfigured => _MockData.isSupabaseConfigured;
 
   /// Fetch all active categories ordered by sort_order.
@@ -146,10 +130,10 @@ class ProductService {
 
   /// Fetch products with optional filtering.
   ///
-  /// [categoryId] – filter by category (null = all)
-  /// [searchQuery] – search by product name (case-insensitive)
-  /// [maxBudget] – maximum effective price filter
-  /// [includeInactive] – whether to include inactive/unavailable products
+  /// [categoryId] - filter by category (null = all)
+  /// [searchQuery] - search by product name (case-insensitive)
+  /// [maxBudget] - maximum effective price filter
+  /// [includeInactive] - whether to include inactive/unavailable products
   Future<List<Product>> getProducts({
     String? categoryId,
     String? searchQuery,
@@ -158,18 +142,26 @@ class ProductService {
   }) async {
     if (!_MockData.isSupabaseConfigured) {
       var filtered = _MockData.products.where((p) {
-        if (!includeInactive && (!p.isActive || !p.isAvailable)) return false;
+        if (!includeInactive && (!p.isActive || !p.isAvailable)) {
+          return false;
+        }
         if (categoryId != null && categoryId.isNotEmpty &&
-            p.categoryId != categoryId) return false;
-        if (searchQuery != null && searchQuery.isNotEmpty &&
-            !p.name.toLowerCase().contains(searchQuery.toLowerCase())) return false;
+            p.categoryId != categoryId) {
+          return false;
+        }
+        if (searchQuery != null && searchQuery.isNotEmpty) {
+          final searchLower = searchQuery.toLowerCase();
+          if (!p.name.toLowerCase().contains(searchLower)) {
+            return false;
+          }
+        }
         return true;
       }).toList();
 
       if (maxBudget != null) {
         final activeDiscounts = _MockData.discounts;
         filtered = filtered.where((p) {
-          return (getEffectivePrice(p, activeDiscounts) ?? 0) <= maxBudget;
+          return getEffectivePrice(p, activeDiscounts) <= maxBudget;
         }).toList();
       }
 
@@ -196,21 +188,8 @@ class ProductService {
       final products = data.map((json) => Product.fromJson(json as Map<String, dynamic>)).toList();
 
       if (maxBudget != null) {
-        final now = DateTime.now().toIso8601String();
-        final discountResponse = await _supabase.client
-            .from('discounts')
-            .select()
-            .eq('is_active', true)
-            .lte('starts_at', now)
-            .gte('ends_at', now);
-        final List<dynamic> discountData = discountResponse;
-        final activeDiscounts = discountData
-            .map((json) => Discount.fromJson(json as Map<String, dynamic>))
-            .toList();
-
-        return products.where((product) {
-          return (getEffectivePrice(product, activeDiscounts) ?? 0) <= maxBudget;
-        }).toList();
+        // No discounts available from Supabase, just return all products
+        return products;
       }
 
       return products;
@@ -246,9 +225,9 @@ class ProductService {
   }
 
   /// Fetch active end-of-day deals.
-  Future<List<Map<String, dynamic>>> getEndOfDayDeals() async {
+  Future<List<Discount>> getDiscounts() async {
     if (!_MockData.isSupabaseConfigured) {
-      return _MockData.deals;
+      return _MockData.discounts;
     }
 
     try {
@@ -265,9 +244,9 @@ class ProductService {
           .order('computed_final_price');
 
       final List<dynamic> data = response;
-      return data.cast<Map<String, dynamic>>();
+      return data.map((json) => Discount.fromJson(json as Map<String, dynamic>)).toList();
     } catch (e) {
-      return _MockData.deals;
+      return _MockData.discounts;
     }
   }
 
@@ -306,7 +285,7 @@ class ProductService {
   }
 
   /// Compute effective price for a product considering active discounts.
-  double? getEffectivePrice(Product product, List<Discount> discounts) {
+  double getEffectivePrice(Product product, List<Discount> discounts) {
     final activeDiscount = discounts.firstWhere(
       (d) => d.productId == product.id && d.isCurrentlyActive,
       orElse: () => Discount(
@@ -328,28 +307,5 @@ class ProductService {
       return activeDiscount.computedFinalPrice;
     }
     return product.basePrice;
-  }
-
-  /// Fetch all active discounts.
-  Future<List<Discount>> getActiveDiscounts() async {
-    if (!_MockData.isSupabaseConfigured) {
-      return _MockData.discounts;
-    }
-
-    try {
-      final now = DateTime.now().toIso8601String();
-
-      final response = await _supabase.client
-          .from('discounts')
-          .select()
-          .eq('is_active', true)
-          .lte('starts_at', now)
-          .gte('ends_at', now);
-
-      final List<dynamic> data = response;
-      return data.map((json) => Discount.fromJson(json as Map<String, dynamic>)).toList();
-    } catch (e) {
-      return _MockData.discounts;
-    }
   }
 }
